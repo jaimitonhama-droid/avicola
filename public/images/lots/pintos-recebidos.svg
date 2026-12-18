@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#F4EDE0"/>
+  <rect x="40" y="240" width="560" height="80" rx="20" fill="#E3D4B7"/>
+  <circle cx="320" cy="80" r="36" fill="#D18D1A" opacity="0.22"/>
+  <polygon points="290,90 350,90 335,65 305,65" fill="#2F6B3A"/>
+  <circle cx="230" cy="245" r="22" fill="#F2C94C"/>
+  <circle cx="246" cy="233" r="12" fill="#F2C94C"/>
+  <polygon points="258,233 266,236 258,239" fill="#D18D1A"/>
+  <circle cx="320" cy="252" r="22" fill="#F2C94C"/>
+  <circle cx="336" cy="240" r="12" fill="#F2C94C"/>
+  <polygon points="348,240 356,243 348,246" fill="#D18D1A"/>
+  <circle cx="410" cy="246" r="22" fill="#F2C94C"/>
+  <circle cx="394" cy="234" r="12" fill="#F2C94C"/>
+  <polygon points="382,234 374,237 382,240" fill="#D18D1A"/>
+  <text x="320" y="340" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2F6B3A">Pintos de 1 dia e Aquecimento</text>
+</svg>

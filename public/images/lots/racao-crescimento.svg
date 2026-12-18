@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#FBF7EF"/>
+  <rect x="160" y="95" width="130" height="170" rx="18" fill="#E3D4B7" stroke="#8C6D3F" stroke-width="4"/>
+  <rect x="180" y="135" width="90" height="65" rx="10" fill="#FFFFFF"/>
+  <text x="225" y="173" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#2F6B3A">RAÇÃO</text>
+  <rect x="330" y="115" width="130" height="150" rx="18" fill="#D8C39E" stroke="#8C6D3F" stroke-width="4"/>
+  <rect x="350" y="150" width="90" height="65" rx="10" fill="#FFFFFF"/>
+  <text x="395" y="188" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#D18D1A">50 KG</text>
+  <text x="320" y="320" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2F6B3A">Ração Inicial, Crescimento e Engorda</text>
+</svg>

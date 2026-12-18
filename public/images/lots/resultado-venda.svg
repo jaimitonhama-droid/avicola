@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#EEF4EF"/>
+  <rect x="140" y="85" width="360" height="185" rx="20" fill="#2F6B3A"/>
+  <text x="320" y="155" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="#FFFFFF">RESULTADO PUBLICADO</text>
+  <text x="320" y="195" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#DCF0DF">Receitas, Despesas e Comprovativos</text>
+  <text x="320" y="228" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#FBF7EF">Devolução proporcional M-Pesa / e-Mola</text>
+  <text x="320" y="320" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2F6B3A">Fecho Transparente do Lote</text>
+</svg>

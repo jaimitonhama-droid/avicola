@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'jaimitonhama@gmail.com' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Perfis de utilizadores: cada investidor lê/atualiza o próprio perfil sem poder alterar o role
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId
+        && request.resource.data.role == 'investor';
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (request.auth.uid == userId && request.resource.data.role == resource.data.role)
+      );
+    }
+
+    // Lotes: públicos para transparência (exceto rascunhos); só admin escreve
+    match /lots/{lotId} {
+      allow read: if resource.data.status != 'rascunho' || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Contratos aceites: utilizador cria e lê os próprios; admin lê todos
+    match /contracts_accepted/{contractId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.risk_acknowledged == true;
+      allow update, delete: if isAdmin();
+    }
+
+    // Participações e Pagamentos: utilizador cria e lê os próprios; admin confirma/atualiza
+    match /participations/{partId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /payments/{payId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Resultados e Devoluções
+    match /lot_results/{lotId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /investor_payouts/{payoutId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Auditoria: apenas admin
+    match /audit_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Suporte (Sugestões e Reclamações): utilizador cria e lê as suas; admin lê e responde a todas
+    match /support_messages/{msgId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

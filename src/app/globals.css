@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #FBF7EF;
+  --surface: #FFFFFF;
+  --primary: #2F6B3A;
+  --primary-dark: #23522C;
+  --text-main: #18221B;
+  --text-muted: #5B665E;
+  --border-soft: #E8DFCE;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: var(--text-main);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+}

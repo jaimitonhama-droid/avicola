@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#EEF4EF"/>
+  <rect x="190" y="100" width="90" height="140" rx="14" fill="#FFFFFF" stroke="#2F6B3A" stroke-width="4"/>
+  <rect x="210" y="75" width="50" height="25" rx="6" fill="#2F6B3A"/>
+  <rect x="205" y="145" width="60" height="45" rx="6" fill="#DCF0DF"/>
+  <path d="M235 155v25M222 167h26" stroke="#2F6B3A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M360 120h90l-15 100h-60z" fill="#FFFFFF" stroke="#2F6B3A" stroke-width="4"/>
+  <ellipse cx="405" cy="235" rx="58" ry="14" fill="#D18D1A"/>
+  <rect x="401" y="60" width="8" height="60" fill="#2F6B3A"/>
+  <text x="320" y="320" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2F6B3A">Vacinação, Vitaminas e Água Limpa</text>
+</svg>
