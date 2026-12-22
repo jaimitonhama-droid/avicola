@@ -161,7 +161,7 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
       if (!targetChargeId) return;
       try {
         const res = await fetch(
-          `/api/payments/status?id=${encodeURIComponent(targetChargeId)}`,
+          `/api/payments/status?id=${encodeURIComponent(targetChargeId)}&method=${method}`,
           { cache: "no-store" }
         );
         const data = await res.json().catch(() => null);
@@ -182,7 +182,7 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
         // Silencioso durante polling automático
       }
     },
-    [persistParticipation]
+    [method, persistParticipation]
   );
 
   useEffect(() => {
@@ -409,7 +409,10 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
                 <button
                   key={op.key}
                   type="button"
-                  onClick={() => setMethod(op.key)}
+                  onClick={() => {
+                    setMethod(op.key);
+                    setError(null);
+                  }}
                   className={`flex min-h-[48px] items-center justify-center gap-2.5 rounded-xl border px-3 text-sm font-semibold transition-colors ${
                     method === op.key
                       ? "border-[#2F6B3A] bg-[#DCF0DF] text-[#2F6B3A]"

@@ -48,15 +48,56 @@ export interface ChargeSummary {
 
 const DEFAULT_BASE_URL = "https://www.netshop.co.mz/api/v1";
 
-/** Reads NetShop gateway settings from server-side environment variables. */
-export function getNetShopConfig(): NetShopConfig {
+/** Reads NetShop gateway settings for the selected wallet method (mpesa or emola). */
+export function getNetShopConfig(method?: WalletMethod): NetShopConfig {
   const rawBaseUrl = (process.env.NETSHOP_BASE_URL || DEFAULT_BASE_URL).trim();
+  const fallbackApiKey = (process.env.NETSHOP_API_KEY || "").trim();
+  const fallbackWalletId = (process.env.NETSHOP_WALLET_ID || "").trim();
+
+  const methodApiKey =
+    method === "mpesa"
+      ? (process.env.NETSHOP_MPESA_API_KEY || "").trim()
+      : method === "emola"
+      ? (process.env.NETSHOP_EMOLA_API_KEY || "").trim()
+      : "";
+
+  const methodWalletId =
+    method === "mpesa"
+      ? (process.env.NETSHOP_MPESA_WALLET_ID || "").trim()
+      : method === "emola"
+      ? (process.env.NETSHOP_EMOLA_WALLET_ID || "").trim()
+      : "";
+
   return {
     baseUrl: rawBaseUrl.replace(/\/+$/, ""),
-    apiKey: (process.env.NETSHOP_API_KEY || "").trim(),
-    walletId: (process.env.NETSHOP_WALLET_ID || "").trim(),
+    apiKey: methodApiKey || fallbackApiKey,
+    walletId: methodWalletId || fallbackWalletId,
     webhookSecret: (process.env.NETSHOP_WEBHOOK_SECRET || "").trim(),
   };
+}
+
+/** Lists distinct configured NetShop wallet credentials, prioritizing preferredMethod. */
+export function getCandidateNetShopConfigs(
+  preferredMethod?: WalletMethod
+): NetShopConfig[] {
+  const order: Array<WalletMethod | undefined> =
+    preferredMethod === "mpesa"
+      ? ["mpesa", "emola", undefined]
+      : preferredMethod === "emola"
+      ? ["emola", "mpesa", undefined]
+      : ["mpesa", "emola", undefined];
+
+  const seen = new Set<string>();
+  const configs: NetShopConfig[] = [];
+  for (const method of order) {
+    const cfg = getNetShopConfig(method);
+    if (!isNetShopConfigured(cfg)) continue;
+    const dedupeKey = `${cfg.walletId}:${cfg.apiKey}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    configs.push(cfg);
+  }
+  return configs;
 }
 
 export function isNetShopConfigured(cfg = getNetShopConfig()): boolean {
@@ -75,6 +116,21 @@ export function normalizeMozMsisdn(phone: string): string | null {
     return null;
   }
   return `+258${digits}`;
+}
+
+/** Validates Mozambican operator prefixes for M-Pesa (84/85) and e-Mola (86/87). */
+export function validateWalletPhonePrefix(
+  msisdn: string,
+  method: WalletMethod
+): string | null {
+  const prefix = msisdn.slice(4, 6);
+  if (method === "mpesa" && prefix !== "84" && prefix !== "85") {
+    return "Para M-Pesa usa um número Vodacom iniciado por 84 ou 85.";
+  }
+  if (method === "emola" && prefix !== "86" && prefix !== "87") {
+    return "Para e-Mola usa um número Movitel iniciado por 86 ou 87.";
+  }
+  return null;
 }
 
 export function buildNetShopHeaders(

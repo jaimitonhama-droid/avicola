@@ -7,6 +7,7 @@ import {
   isNetShopConfigured,
   mapNetShopErrorMessage,
   normalizeMozMsisdn,
+  validateWalletPhonePrefix,
   type NetShopChargePayload,
   type WalletMethod,
 } from "@/lib/netshop";
@@ -40,6 +41,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const prefixError = validateWalletPhonePrefix(msisdn, method);
+    if (prefixError) {
+      return NextResponse.json(
+        { ok: false, error: prefixError },
+        { status: 400 }
+      );
+    }
+
     const amountMt = Math.round(Number(body.amountMt));
     if (!Number.isFinite(amountMt) || amountMt < MIN_WALLET_AMOUNT_MT) {
       return NextResponse.json(
@@ -51,7 +60,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const cfg = getNetShopConfig();
+    const cfg = getNetShopConfig(method);
     const safeLotCode = (body.lotId || "LOTE")
       .replace(/[^a-zA-Z0-9_-]/g, "")
       .toUpperCase()
