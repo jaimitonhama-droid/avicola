@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User } from "lucide-react";
+import { User, UserPlus } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 
 const NAV_LINKS = [
@@ -17,6 +17,7 @@ const NAV_LINKS = [
 
 export function AppHeader() {
   const pathname = usePathname();
+  const [isSignedIn, setIsSignedIn] = useState(false);
   const [isAdminUser, setIsAdminUser] = useState(false);
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export function AppHeader() {
       const auth = getAuth(app);
       unsubscribe = onAuthStateChanged(auth, (currentUser) => {
         const email = currentUser?.email?.toLowerCase() || "";
+        setIsSignedIn(Boolean(currentUser));
         setIsAdminUser(email === allowedAdmin);
       });
     });
@@ -79,29 +81,42 @@ export function AppHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {isAdminUser && (
             <Link
               href="/admin"
-              className="inline-flex min-h-[40px] items-center rounded-xl border border-[#2F6B3A] bg-[#DCF0DF] px-3 text-xs font-semibold text-[#2F6B3A] transition-colors hover:bg-[#c8e7cc] sm:px-3.5"
+              className="inline-flex min-h-[38px] items-center rounded-xl border border-[#2F6B3A] bg-[#DCF0DF] px-2.5 text-xs font-semibold text-[#2F6B3A] transition-colors hover:bg-[#c8e7cc] sm:min-h-[40px] sm:px-3.5"
             >
               <span className="sm:hidden">Admin</span>
               <span className="hidden sm:inline">Painel Admin</span>
             </Link>
           )}
-          <Link
-            href="/entrar"
-            className="hidden min-h-[40px] items-center rounded-xl bg-[#2F6B3A] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#23522C] md:inline-flex"
-          >
-            Entrar
-          </Link>
-          <Link
-            href="/conta"
-            aria-label="Minha conta"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E8DFCE] bg-white text-[#18221B] lg:hidden"
-          >
-            <User className="h-5 w-5" strokeWidth={1.8} />
-          </Link>
+          {isSignedIn ? (
+            <Link
+              href="/conta"
+              aria-label="Minha conta"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E8DFCE] bg-white px-3 text-xs font-semibold text-[#18221B] transition-colors hover:border-[#2F6B3A] lg:hidden"
+            >
+              <User className="h-4 w-4 text-[#2F6B3A]" strokeWidth={2} />
+              <span>Conta</span>
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/entrar"
+                className="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-xl border border-[#E8DFCE] bg-white px-2.5 text-xs font-semibold text-[#18221B] transition-colors hover:border-[#2F6B3A] sm:min-h-[40px] sm:px-3.5"
+              >
+                Entrar
+              </Link>
+              <Link
+                href="/registar"
+                className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#2F6B3A] px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#23522C] sm:min-h-[40px] sm:px-4"
+              >
+                <UserPlus className="hidden h-3.5 w-3.5 sm:block" strokeWidth={2.2} />
+                <span>Criar conta</span>
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
