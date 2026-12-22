@@ -55,7 +55,6 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
   const [paymentStatus, setPaymentStatus] = useState<
     "paid" | "pending" | "simulation" | null
   >(null);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const persistedRef = useRef(false);
 
   const totalAmount = selectedTier.amount_mt * quantity;
@@ -147,7 +146,6 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
           }
         }
 
-        setSubmittedRef(txRef);
         setPaymentStatus(gatewayStatus);
         setStep("concluido");
         return true;
@@ -265,7 +263,6 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
       }
 
       setChargeId(activeChargeId);
-      setSubmittedRef(txRef);
       setPaymentStatus("pending");
       setStep("aguardar_pin");
     } catch {
@@ -491,14 +488,12 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
             <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-[#2F6B3A]" />
             <div>
               <p className="text-sm font-bold text-[#18221B]">
-                Confirma o PIN no teu telemóvel!
+                Confirma no teu telemóvel!
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#5B665E]">
-                Enviámos o pedido Push de <strong>{totalAmount} MT</strong> via{" "}
+                Enviámos um pedido de <strong>{totalAmount} MT</strong> via{" "}
                 <strong>{method === "mpesa" ? "M-Pesa" : "e-Mola"}</strong> para{" "}
-                <strong>{phone}</strong> (Ref.{" "}
-                <strong>{submittedRef}</strong>). Digita o teu PIN — verificamos
-                automaticamente a cada 5 segundos.
+                <strong>{phone}</strong>. Digita o teu PIN para concluir.
               </p>
             </div>
           </div>
@@ -518,23 +513,7 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
             <RefreshCw
               className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
             />
-            {checkingStatus
-              ? "A verificar pagamento..."
-              : "Já digitei o PIN — Verificar agora"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              void persistParticipation(
-                submittedRef || chargeId || `AUTO-${Date.now()}`,
-                "pending",
-                chargeId
-              )
-            }
-            className="min-h-[40px] w-full rounded-xl border border-[#E8DFCE] bg-white px-3 text-[11px] font-medium text-[#5B665E] hover:border-[#2F6B3A]/40"
-          >
-            Registar como pendente e acompanhar em &ldquo;Minha conta&rdquo;
+            {checkingStatus ? "A verificar..." : "Já digitei o PIN"}
           </button>
         </div>
       )}
@@ -547,25 +526,21 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
             <div>
               <p className="text-sm font-bold text-[#18221B]">
                 {paymentStatus === "paid"
-                  ? "Pagamento confirmado na carteira!"
+                  ? "Pagamento confirmado!"
                   : paymentStatus === "simulation"
-                  ? "Participação simulada registada!"
-                  : "Pedido registado — confirma no telemóvel!"}
+                  ? "Participação registada!"
+                  : "Pedido enviado — confirma no telemóvel!"}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#5B665E]">
                 {paymentStatus === "paid" ? (
                   <>
-                    Recebemos a confirmação automática de{" "}
-                    <strong>{totalAmount} MT</strong> via{" "}
-                    <strong>{method === "mpesa" ? "M-Pesa" : "e-Mola"}</strong>{" "}
-                    (Ref. <strong>{submittedRef}</strong>).
+                    Recebemos <strong>{totalAmount} MT</strong> via{" "}
+                    <strong>{method === "mpesa" ? "M-Pesa" : "e-Mola"}</strong>.
                   </>
                 ) : (
                   <>
-                    Enviámos o pedido de <strong>{totalAmount} MT</strong> para o
-                    número <strong>{phone}</strong> (Ref.{" "}
-                    <strong>{submittedRef}</strong>). Digita o teu PIN para
-                    concluir.
+                    Confirma <strong>{totalAmount} MT</strong> no número{" "}
+                    <strong>{phone}</strong> digitando o teu PIN.
                   </>
                 )}
               </p>
