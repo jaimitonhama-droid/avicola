@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, ShieldCheck, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
 import type { LotItem, LotTier } from "@/lib/mock-data";
 import { CONTRACT_TEMPLATE_TEXT } from "@/lib/mock-data";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/config";
@@ -34,9 +40,9 @@ const SHORT_TIER_LABEL: Record<number, string> = {
 export function ParticipationFlow({ lot }: { lot: LotItem }) {
   const [selectedTier, setSelectedTier] = useState<LotTier>(lot.tiers[0]);
   const [quantity, setQuantity] = useState<number>(1);
-  const [step, setStep] = useState<"escolher" | "pagar" | "concluido">(
-    "escolher"
-  );
+  const [step, setStep] = useState<
+    "escolher" | "pagar" | "aguardar_pin" | "concluido"
+  >("escolher");
   const [contractAccepted, setContractAccepted] = useState(false);
   const [showContractModal, setShowContractModal] = useState(false);
 
@@ -44,7 +50,13 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [chargeId, setChargeId] = useState<string | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<
+    "paid" | "pending" | "simulation" | null
+  >(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const persistedRef = useRef(false);
 
   const totalAmount = selectedTier.amount_mt * quantity;
   const totalQuotas = selectedTier.quotas_count * quantity;
@@ -67,38 +79,15 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
     );
   }
 
-  async function handleExecuteAutomaticPayment(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
+  const persistParticipation = useCallback(
+    async (
+      txRef: string,
+      gatewayStatus: "paid" | "pending" | "simulation",
+      activeChargeId: string | null
+    ): Promise<boolean> => {
+      if (persistedRef.current) return true;
+      persistedRef.current = true;
 
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 9) {
-      setError("Insere um número válido (ex.: 84 123 4567 ou 86 123 4567).");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/payments/initiate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lotId: lot.id,
-          lotName: lot.name,
-          method,
-          phone: phone.trim(),
-          amountMt: totalAmount,
-          quotasCount: totalQuotas,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error || "Não foi possível iniciar o pagamento.");
-        return;
-      }
-
-      const txRef = String(data.transactionRef || `AUTO-${Date.now()}`);
       const record: PreviewParticipation = {
         id: `part-${Date.now()}`,
         lot_id: lot.id,
@@ -113,47 +102,172 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
         created_at: new Date().toLocaleDateString("pt-PT"),
       };
 
-      let savedInCloud = false;
-      if (isFirebaseConfigured()) {
-        const auth = getFirebaseAuth();
-        if (!auth?.currentUser) {
-          setError("Inicia sessão na tua conta antes de confirmar o pagamento.");
-          return;
+      try {
+        let savedInCloud = false;
+        if (isFirebaseConfigured()) {
+          const auth = getFirebaseAuth();
+          if (!auth?.currentUser) {
+            persistedRef.current = false;
+            setError(
+              "Inicia sessão na tua conta antes de confirmar o pagamento."
+            );
+            return false;
+          }
+          await submitParticipationToFirestore({
+            userId: auth.currentUser.uid,
+            lotId: lot.id,
+            lotName: lot.name,
+            tierName: selectedTier.name,
+            quotasCount: totalQuotas,
+            amountMt: totalAmount,
+            method,
+            senderPhone: phone.trim(),
+            transactionRef: txRef,
+            contractTextSnapshot: CONTRACT_TEMPLATE_TEXT,
+            chargeId: activeChargeId,
+            gatewayStatus,
+          });
+          savedInCloud = true;
         }
-        await submitParticipationToFirestore({
-          userId: auth.currentUser.uid,
+
+        if (!savedInCloud) {
+          try {
+            const existingRaw = localStorage.getItem(
+              "avicola_preview_participations"
+            );
+            const existing: PreviewParticipation[] = existingRaw
+              ? JSON.parse(existingRaw)
+              : [];
+            localStorage.setItem(
+              "avicola_preview_participations",
+              JSON.stringify([record, ...existing])
+            );
+          } catch {
+            // Ignora
+          }
+        }
+
+        setSubmittedRef(txRef);
+        setPaymentStatus(gatewayStatus);
+        setStep("concluido");
+        return true;
+      } catch {
+        persistedRef.current = false;
+        setError("Pagamento processado, mas falhou ao gravar o registo local.");
+        return false;
+      }
+    },
+    [lot.id, lot.name, method, phone, selectedTier.name, totalAmount, totalQuotas]
+  );
+
+  const verifyChargeStatus = useCallback(
+    async (targetChargeId: string) => {
+      if (!targetChargeId) return;
+      setCheckingStatus(true);
+      try {
+        const res = await fetch(
+          `/api/payments/status?id=${encodeURIComponent(targetChargeId)}`,
+          { cache: "no-store" }
+        );
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) return;
+
+        if (data.status === "paid") {
+          const finalRef = String(data.transactionRef || targetChargeId);
+          await persistParticipation(finalRef, "paid", targetChargeId);
+        } else if (data.status === "failed") {
+          setChargeId(null);
+          setError(
+            data.failedReason ||
+              "O pagamento foi recusado ou cancelado na carteira. Tenta novamente."
+          );
+          setStep("pagar");
+        }
+      } catch {
+        // Silencioso durante polling automático; utilizador pode tentar de novo
+      } finally {
+        setCheckingStatus(false);
+      }
+    },
+    [persistParticipation]
+  );
+
+  useEffect(() => {
+    if (step !== "aguardar_pin" || !chargeId) return;
+    let attempts = 0;
+    const maxAttempts = 60;
+    const timer = setInterval(() => {
+      attempts += 1;
+      if (attempts > maxAttempts) {
+        clearInterval(timer);
+        return;
+      }
+      void verifyChargeStatus(chargeId);
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, [chargeId, step, verifyChargeStatus]);
+
+  async function handleExecuteAutomaticPayment(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    persistedRef.current = false;
+
+    if (isFirebaseConfigured() && !getFirebaseAuth()?.currentUser) {
+      setError("Inicia sessão na tua conta antes de efetuar o pagamento.");
+      return;
+    }
+
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 9) {
+      setError("Insere um número válido (ex.: 84 123 4567 ou 86 123 4567).");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const idempotencyKey =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      const res = await fetch("/api/payments/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           lotId: lot.id,
           lotName: lot.name,
-          tierName: selectedTier.name,
-          quotasCount: totalQuotas,
-          amountMt: totalAmount,
           method,
-          senderPhone: phone.trim(),
-          transactionRef: txRef,
-          contractTextSnapshot: CONTRACT_TEMPLATE_TEXT,
-        });
-        savedInCloud = true;
+          phone: phone.trim(),
+          amountMt: totalAmount,
+          quotasCount: totalQuotas,
+          idempotencyKey,
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setError(data?.error || "Não foi possível iniciar o pagamento.");
+        return;
       }
 
-      if (!savedInCloud) {
-        try {
-          const existingRaw = localStorage.getItem(
-            "avicola_preview_participations"
-          );
-          const existing: PreviewParticipation[] = existingRaw
-            ? JSON.parse(existingRaw)
-            : [];
-          localStorage.setItem(
-            "avicola_preview_participations",
-            JSON.stringify([record, ...existing])
-          );
-        } catch {
-          // Ignora
-        }
+      const txRef = String(data.transactionRef || `AUTO-${Date.now()}`);
+      const activeChargeId = data.chargeId ? String(data.chargeId) : null;
+
+      if (data.mode === "simulation") {
+        await persistParticipation(txRef, "simulation", null);
+        return;
       }
 
+      if (data.status === "paid") {
+        await persistParticipation(txRef, "paid", activeChargeId);
+        return;
+      }
+
+      setChargeId(activeChargeId);
       setSubmittedRef(txRef);
-      setStep("concluido");
+      setPaymentStatus("pending");
+      setStep("aguardar_pin");
     } catch {
       setError("Erro de ligação ao servidor de pagamentos. Tenta novamente.");
     } finally {
@@ -370,20 +484,90 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
         </form>
       )}
 
-      {/* PASSO 3: Pedido enviado para o telemóvel */}
+      {/* PASSO 3A: Aguardar confirmação do PIN no telemóvel */}
+      {step === "aguardar_pin" && (
+        <div className="mt-4 space-y-3 rounded-xl border border-[#2F6B3A]/25 bg-[#F3F8F4] p-4">
+          <div className="flex items-start gap-2.5">
+            <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-[#2F6B3A]" />
+            <div>
+              <p className="text-sm font-bold text-[#18221B]">
+                Confirma o PIN no teu telemóvel!
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#5B665E]">
+                Enviámos o pedido Push de <strong>{totalAmount} MT</strong> via{" "}
+                <strong>{method === "mpesa" ? "M-Pesa" : "e-Mola"}</strong> para{" "}
+                <strong>{phone}</strong> (Ref.{" "}
+                <strong>{submittedRef}</strong>). Digita o teu PIN — verificamos
+                automaticamente a cada 5 segundos.
+              </p>
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            disabled={checkingStatus || !chargeId}
+            onClick={() => chargeId && void verifyChargeStatus(chargeId)}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2F6B3A] px-3 text-xs font-semibold text-white hover:bg-[#23522C] disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
+            />
+            {checkingStatus
+              ? "A verificar pagamento..."
+              : "Já digitei o PIN — Verificar agora"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              void persistParticipation(
+                submittedRef || chargeId || `AUTO-${Date.now()}`,
+                "pending",
+                chargeId
+              )
+            }
+            className="min-h-[40px] w-full rounded-xl border border-[#E8DFCE] bg-white px-3 text-[11px] font-medium text-[#5B665E] hover:border-[#2F6B3A]/40"
+          >
+            Registar como pendente e acompanhar em &ldquo;Minha conta&rdquo;
+          </button>
+        </div>
+      )}
+
+      {/* PASSO 3B: Participação registada / confirmada */}
       {step === "concluido" && (
         <div className="mt-4 space-y-3 rounded-xl border border-[#2F6B3A]/25 bg-[#F3F8F4] p-4">
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2F6B3A]" />
             <div>
               <p className="text-sm font-bold text-[#18221B]">
-                Confirma no teu telemóvel!
+                {paymentStatus === "paid"
+                  ? "Pagamento confirmado na carteira!"
+                  : paymentStatus === "simulation"
+                  ? "Participação simulada registada!"
+                  : "Pedido registado — confirma no telemóvel!"}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#5B665E]">
-                Enviámos o pedido de <strong>{totalAmount} MT</strong> para o
-                número <strong>{phone}</strong> (Ref.{" "}
-                <strong>{submittedRef}</strong>). Digita o teu PIN para
-                concluir.
+                {paymentStatus === "paid" ? (
+                  <>
+                    Recebemos a confirmação automática de{" "}
+                    <strong>{totalAmount} MT</strong> via{" "}
+                    <strong>{method === "mpesa" ? "M-Pesa" : "e-Mola"}</strong>{" "}
+                    (Ref. <strong>{submittedRef}</strong>).
+                  </>
+                ) : (
+                  <>
+                    Enviámos o pedido de <strong>{totalAmount} MT</strong> para o
+                    número <strong>{phone}</strong> (Ref.{" "}
+                    <strong>{submittedRef}</strong>). Digita o teu PIN para
+                    concluir.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -396,6 +580,10 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
             onClick={() => {
               setStep("escolher");
               setPhone("");
+              setChargeId(null);
+              setPaymentStatus(null);
+              setError(null);
+              persistedRef.current = false;
             }}
             className="min-h-[44px] w-full rounded-xl border border-[#2F6B3A] bg-white text-xs font-semibold text-[#2F6B3A]"
           >

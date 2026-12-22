@@ -195,6 +195,8 @@ export async function submitParticipationToFirestore(params: {
   senderPhone: string;
   transactionRef: string;
   contractTextSnapshot: string;
+  chargeId?: string | null;
+  gatewayStatus?: "paid" | "pending" | "simulation";
 }): Promise<string | null> {
   const db = getFirebaseDb();
   if (!db) return null;
@@ -219,6 +221,8 @@ export async function submitParticipationToFirestore(params: {
     method: params.method,
     sender_phone: params.senderPhone,
     transaction_ref: params.transactionRef,
+    ...(params.chargeId ? { netshop_charge_id: params.chargeId } : {}),
+    ...(params.gatewayStatus ? { gateway_status: params.gatewayStatus } : {}),
     status: "aguardando_confirmacao",
     created_at_label: new Date().toLocaleDateString("pt-PT"),
     created_at: serverTimestamp(),
@@ -231,6 +235,8 @@ export async function submitParticipationToFirestore(params: {
     method: params.method,
     sender_phone: params.senderPhone,
     transaction_ref: params.transactionRef,
+    ...(params.chargeId ? { netshop_charge_id: params.chargeId } : {}),
+    ...(params.gatewayStatus ? { gateway_status: params.gatewayStatus } : {}),
     amount_mt: params.amountMt,
     status: "pendente",
     created_at: serverTimestamp(),
