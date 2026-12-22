@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Loader2,
-  RefreshCw,
   ShieldCheck,
   Smartphone,
 } from "lucide-react";
@@ -50,7 +49,6 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [checkingStatus, setCheckingStatus] = useState(false);
   const [chargeId, setChargeId] = useState<string | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<
     "paid" | "pending" | "simulation" | null
@@ -161,7 +159,6 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
   const verifyChargeStatus = useCallback(
     async (targetChargeId: string) => {
       if (!targetChargeId) return;
-      setCheckingStatus(true);
       try {
         const res = await fetch(
           `/api/payments/status?id=${encodeURIComponent(targetChargeId)}`,
@@ -177,14 +174,12 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
           setChargeId(null);
           setError(
             data.failedReason ||
-              "O pagamento foi recusado ou cancelado na carteira. Tenta novamente."
+              "Pagamento não concluído na carteira. Tenta novamente."
           );
           setStep("pagar");
         }
       } catch {
-        // Silencioso durante polling automático; utilizador pode tentar de novo
-      } finally {
-        setCheckingStatus(false);
+        // Silencioso durante polling automático
       }
     },
     [persistParticipation]
@@ -483,17 +478,16 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
 
       {/* PASSO 3A: Aguardar confirmação do PIN no telemóvel */}
       {step === "aguardar_pin" && (
-        <div className="mt-4 space-y-3 rounded-xl border border-[#2F6B3A]/25 bg-[#F3F8F4] p-4">
+        <div className="mt-4 space-y-2.5 rounded-xl border border-[#2F6B3A]/25 bg-[#F3F8F4] p-4">
           <div className="flex items-start gap-2.5">
             <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-[#2F6B3A]" />
             <div>
               <p className="text-sm font-bold text-[#18221B]">
-                Confirma no teu telemóvel!
+                Confirma no teu telemóvel
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#5B665E]">
-                Enviámos um pedido de <strong>{totalAmount} MT</strong> via{" "}
-                <strong>{method === "mpesa" ? "M-Pesa" : "e-Mola"}</strong> para{" "}
-                <strong>{phone}</strong>. Digita o teu PIN para concluir.
+                Pedido de <strong>{totalAmount} MT</strong> enviado para{" "}
+                <strong>{phone}</strong>. Digita o teu PIN.
               </p>
             </div>
           </div>
@@ -503,18 +497,6 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
               {error}
             </p>
           )}
-
-          <button
-            type="button"
-            disabled={checkingStatus || !chargeId}
-            onClick={() => chargeId && void verifyChargeStatus(chargeId)}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#2F6B3A] px-3 text-xs font-semibold text-white hover:bg-[#23522C] disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${checkingStatus ? "animate-spin" : ""}`}
-            />
-            {checkingStatus ? "A verificar..." : "Já digitei o PIN"}
-          </button>
         </div>
       )}
 
