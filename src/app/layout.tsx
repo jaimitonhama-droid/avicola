@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { PwaManager } from "@/components/PwaManager";
 import "./globals.css";
 
 const inter = Inter({
@@ -14,10 +15,36 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#2F6B3A",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
-  title: process.env.NEXT_PUBLIC_APP_NAME || "Avícola Campo Verde",
+  applicationName: "avicola",
+  title: process.env.NEXT_PUBLIC_APP_NAME || "avicola",
   description:
     "Participação transparente em lotes de avicultura em Moçambique. O retorno não é garantido.",
+  appleWebApp: {
+    capable: true,
+    title: "avicola",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
@@ -29,6 +56,7 @@ export default function RootLayout({
     <html lang="pt" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body className="min-h-screen bg-[#FBF7EF] text-[#18221B]">
         {children}
+        <PwaManager />
       </body>
     </html>
   );
