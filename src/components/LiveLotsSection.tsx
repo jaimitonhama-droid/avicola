@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { INSTITUTIONAL_INFO } from "@/lib/institutional-data";
 import type { LotItem } from "@/lib/mock-data";
-import { fetchLotsWithFallback } from "@/lib/firebase/firestore-service";
+import { fetchPublicLotsRest } from "@/lib/firebase/public-rest";
 import { LivePlatformValue } from "./LivePlatformValue";
 import { LotsExplorer } from "./LotsExplorer";
 
@@ -21,8 +21,8 @@ export function LiveLotsSection({
 
   useEffect(() => {
     let active = true;
-    void fetchLotsWithFallback(false).then(({ lots: remoteLots, source }) => {
-      if (active && source === "firebase" && remoteLots.length > 0) {
+    void fetchPublicLotsRest().then((remoteLots) => {
+      if (active && remoteLots && remoteLots.length > 0) {
         setLots(remoteLots);
       }
     });

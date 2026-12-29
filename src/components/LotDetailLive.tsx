@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import type { LotItem, LotPhase, LotStatus } from "@/lib/mock-data";
-import { fetchLotByIdWithFallback } from "@/lib/firebase/firestore-service";
+import { fetchPublicLotByIdRest } from "@/lib/firebase/public-rest";
 import { ExpensesListWithModal } from "./ExpensesListWithModal";
 import { LotPhotoCarousel } from "./LotPhotoCarousel";
 import { ParticipationFlow } from "./ParticipationFlow";
@@ -35,7 +35,7 @@ export function LotDetailLive({ lotId, initialLot }: LotDetailLiveProps) {
 
   useEffect(() => {
     let active = true;
-    void fetchLotByIdWithFallback(lotId)
+    void fetchPublicLotByIdRest(lotId)
       .then((remote) => {
         if (active && remote) {
           setLot(remote);

@@ -2,7 +2,9 @@ import { AppHeader } from "@/components/AppHeader";
 import { LotDetailLive } from "@/components/LotDetailLive";
 import { MOCK_LOTS } from "@/lib/mock-data";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return MOCK_LOTS.map((lot) => ({ id: lot.id }));
+}
 
 export default async function LotDetailPage({
   params,

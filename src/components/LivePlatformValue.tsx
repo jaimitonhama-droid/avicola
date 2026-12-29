@@ -2,19 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { INSTITUTIONAL_INFO } from "@/lib/institutional-data";
-import {
-  fetchPlatformConfig,
-  type PlatformConfig,
-} from "@/lib/firebase/firestore-service";
-
-let cachedConfigPromise: Promise<PlatformConfig | null> | null = null;
-
-function getSharedPlatformConfig(): Promise<PlatformConfig | null> {
-  if (!cachedConfigPromise) {
-    cachedConfigPromise = fetchPlatformConfig();
-  }
-  return cachedConfigPromise;
-}
+import { fetchPublicPlatformConfigRest } from "@/lib/firebase/public-rest";
 
 type PlatformField = "location" | "support_phone" | "support_email" | "app_name";
 
@@ -36,7 +24,7 @@ export function LivePlatformValue({
 
   useEffect(() => {
     let active = true;
-    void getSharedPlatformConfig().then((cfg) => {
+    void fetchPublicPlatformConfigRest().then((cfg) => {
       if (active && cfg && cfg[field]) {
         setValue(cfg[field]);
       }

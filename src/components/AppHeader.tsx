@@ -28,23 +28,27 @@ export function AppHeader() {
       process.env.NEXT_PUBLIC_ADMIN_EMAIL || "jaimitonhama@gmail.com"
     ).toLowerCase();
 
-    void Promise.all([
-      import("@/lib/firebase/app-client"),
-      import("firebase/auth"),
-    ]).then(([{ getFirebaseApp }, { getAuth, onAuthStateChanged }]) => {
-      if (cancelled) return;
-      const app = getFirebaseApp();
-      if (!app) return;
-      const auth = getAuth(app);
-      unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-        const email = currentUser?.email?.toLowerCase() || "";
-        setIsSignedIn(Boolean(currentUser));
-        setIsAdminUser(email === allowedAdmin);
+    // Adia o carregamento do Firebase Auth para não bloquear a abertura inicial do PWA
+    const timer = setTimeout(() => {
+      void Promise.all([
+        import("@/lib/firebase/app-client"),
+        import("firebase/auth"),
+      ]).then(([{ getFirebaseApp }, { getAuth, onAuthStateChanged }]) => {
+        if (cancelled) return;
+        const app = getFirebaseApp();
+        if (!app) return;
+        const auth = getAuth(app);
+        unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+          const email = currentUser?.email?.toLowerCase() || "";
+          setIsSignedIn(Boolean(currentUser));
+          setIsAdminUser(email === allowedAdmin);
+        });
       });
-    });
+    }, 60);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
       unsubscribe?.();
     };
   }, []);

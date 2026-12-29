@@ -54,6 +54,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+      <head>
+        <link
+          rel="preconnect"
+          href="https://firestore.googleapis.com"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="min-h-screen bg-[#FBF7EF] text-[#18221B]">
         {children}
         <PwaManager />
