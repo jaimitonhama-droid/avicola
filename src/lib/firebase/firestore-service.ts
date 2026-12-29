@@ -48,6 +48,7 @@ export interface FirestoreParticipation {
   sender_phone: string;
   transaction_ref: string;
   status: "aguardando_confirmacao" | "confirmada" | "rejeitada";
+  gateway_status?: "paid" | "pending" | "simulation";
   created_at_label: string;
 }
 
@@ -210,6 +211,8 @@ export async function submitParticipationToFirestore(params: {
     accepted_at: serverTimestamp(),
   });
 
+  const isAutoPaid = params.gatewayStatus === "paid";
+
   const partRef = await addDoc(collection(db, "participations"), {
     user_id: params.userId,
     lot_id: params.lotId,
@@ -223,7 +226,7 @@ export async function submitParticipationToFirestore(params: {
     transaction_ref: params.transactionRef,
     ...(params.chargeId ? { netshop_charge_id: params.chargeId } : {}),
     ...(params.gatewayStatus ? { gateway_status: params.gatewayStatus } : {}),
-    status: "aguardando_confirmacao",
+    status: isAutoPaid ? "confirmada" : "aguardando_confirmacao",
     created_at_label: new Date().toLocaleDateString("pt-PT"),
     created_at: serverTimestamp(),
   });
@@ -238,7 +241,7 @@ export async function submitParticipationToFirestore(params: {
     ...(params.chargeId ? { netshop_charge_id: params.chargeId } : {}),
     ...(params.gatewayStatus ? { gateway_status: params.gatewayStatus } : {}),
     amount_mt: params.amountMt,
-    status: "pendente",
+    status: isAutoPaid ? "confirmado" : "pendente",
     created_at: serverTimestamp(),
   });
 

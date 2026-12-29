@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { LotItem, LotStatus } from "@/lib/mock-data";
+import { calculateEstimatedProfitMt } from "@/lib/mock-data";
 import { LotPhotoCarousel } from "./LotPhotoCarousel";
 import { RiskBanner } from "./RiskBanner";
 
@@ -89,13 +90,16 @@ export function LotsExplorer({ lots }: { lots: LotItem[] }) {
             (lot.mortality_pct / 100) * lot.chicks_count
           );
 
-          // Exemplo concreto para 500 MT (10 quotas) nos lotes concluídos
-          const exampleReturn500 = lot.result_summary
-            ? 500 + 10 * lot.result_summary.result_per_quota_mt
+          // Exemplo concreto nos lotes concluídos usando a regra de lucro
+          const isPositiveLot =
+            lot.result_summary && lot.result_summary.result_per_quota_mt > 0;
+          const exampleProfit100 = isPositiveLot
+            ? calculateEstimatedProfitMt(100)
+            : lot.result_summary
+            ? 2 * lot.result_summary.result_per_quota_mt
             : null;
-          const exampleDiff500 = lot.result_summary
-            ? 10 * lot.result_summary.result_per_quota_mt
-            : null;
+          const exampleReturn100 =
+            exampleProfit100 !== null ? 100 + exampleProfit100 : null;
 
           return (
             <article
@@ -201,12 +205,12 @@ export function LotsExplorer({ lots }: { lots: LotItem[] }) {
                       {lot.description}
                     </p>
                     {lot.result_summary &&
-                      exampleReturn500 !== null &&
-                      exampleDiff500 !== null && (
+                      exampleReturn100 !== null &&
+                      exampleProfit100 !== null && (
                         <div className="mt-3 rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] p-3 text-xs">
                           <div className="flex items-center justify-between">
                             <span className="text-[#5B665E]">
-                              Resultado por quota (50 MT)
+                              Lucro por 50 MT
                             </span>
                             <span
                               className={`font-heading text-sm font-bold ${
@@ -222,18 +226,17 @@ export function LotsExplorer({ lots }: { lots: LotItem[] }) {
                             </span>
                           </div>
                           <p className="mt-1.5 text-[11px] text-[#5B665E]">
-                            Exemplo real: quem pôs <strong>500 MT</strong>{" "}
-                            recebeu{" "}
+                            Exemplo: quem pôs <strong>100 MT</strong> recebeu{" "}
                             <strong
                               className={
-                                exampleDiff500 >= 0
+                                exampleProfit100 >= 0
                                   ? "text-[#2F6B3A]"
                                   : "text-red-700"
                               }
                             >
-                              {exampleReturn500} MT (
-                              {exampleDiff500 >= 0 ? "+" : ""}
-                              {exampleDiff500} MT)
+                              {exampleReturn100} MT (
+                              {exampleProfit100 >= 0 ? "+" : ""}
+                              {exampleProfit100} MT)
                             </strong>
                             .
                           </p>

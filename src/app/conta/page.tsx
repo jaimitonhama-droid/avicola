@@ -15,7 +15,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { ReceiptModal } from "@/components/ReceiptModal";
 import { RiskBanner } from "@/components/RiskBanner";
 import type { PreviewParticipation } from "@/components/ParticipationFlow";
-import { CONTRACT_TEMPLATE_TEXT } from "@/lib/mock-data";
+import { CONTRACT_TEMPLATE_TEXT, calculateEstimatedProfitMt } from "@/lib/mock-data";
 import { normalizeMozPhone } from "@/lib/auth";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/config";
 import {
@@ -41,6 +41,7 @@ interface AccountParticipation {
   sender_phone: string;
   transaction_ref: string;
   status: "aguardando_confirmacao" | "confirmada" | "rejeitada";
+  gateway_status?: "paid" | "pending" | "simulation";
   created_at: string;
 }
 
@@ -161,6 +162,7 @@ export default function AccountPage() {
           sender_phone: r.sender_phone,
           transaction_ref: r.transaction_ref,
           status: r.status,
+          gateway_status: r.gateway_status,
           created_at: r.created_at_label,
         })
       );
@@ -172,14 +174,29 @@ export default function AccountPage() {
     return () => unsub();
   }, []);
 
-  // Cálculos 100% reais (zero placeholders com colchetes)
-  const confirmedTotalMt = items
-    .filter((i) => i.status === "confirmada")
+  const activeParticipations = items.filter((i) => i.status !== "rejeitada");
+  const isConfirmedItem = (i: AccountParticipation) =>
+    i.status === "confirmada" || i.gateway_status === "paid";
+
+  // Valor total investido visível imediatamente no painel do utilizador
+  const investedTotalMt = activeParticipations.reduce(
+    (sum, i) => sum + i.amount_mt,
+    0
+  );
+
+  const confirmedTotalMt = activeParticipations
+    .filter(isConfirmedItem)
     .reduce((sum, i) => sum + i.amount_mt, 0);
 
-  const pendingTotalMt = items
-    .filter((i) => i.status === "aguardando_confirmacao")
+  const pendingTotalMt = activeParticipations
+    .filter((i) => !isConfirmedItem(i))
     .reduce((sum, i) => sum + i.amount_mt, 0);
+
+  const estimatedProfitTotalMt = activeParticipations.reduce(
+    (sum, i) => sum + calculateEstimatedProfitMt(i.amount_mt),
+    0
+  );
+  const estimatedReturnTotalMt = investedTotalMt + estimatedProfitTotalMt;
 
   const receivedTotalMt = payouts
     .filter((p) => p.status === "enviado")
@@ -190,7 +207,7 @@ export default function AccountPage() {
     .reduce((sum, p) => sum + p.amount_mt, 0);
 
   const activeLotsCount = new Set(
-    items.filter((i) => i.status !== "rejeitada").map((i) => i.lot_id)
+    activeParticipations.map((i) => i.lot_id)
   ).size;
 
   async function handleSavePayoutSettings(e: React.FormEvent) {
@@ -351,16 +368,27 @@ export default function AccountPage() {
         {/* Card Verde Principal com Saldo Real (2x2) */}
         <section className="mt-5 grid grid-cols-2 gap-4 rounded-2xl bg-[#2F6B3A] p-5 text-white sm:grid-cols-4">
           <div>
-            <p className="text-xs text-white/80">Total aplicado</p>
+            <p className="text-xs text-white/80">Valor investido</p>
             <p className="mt-1 font-heading text-2xl font-bold">
-              {confirmedTotalMt.toLocaleString("pt-PT")} MT
+              {investedTotalMt.toLocaleString("pt-PT")} MT
             </p>
+            {pendingTotalMt > 0 && (
+              <p className="mt-0.5 text-[11px] text-white/75">
+                {confirmedTotalMt.toLocaleString("pt-PT")} MT conf. ·{" "}
+                {pendingTotalMt.toLocaleString("pt-PT")} MT pend.
+              </p>
+            )}
           </div>
           <div>
-            <p className="text-xs text-white/80">Em confirmação</p>
+            <p className="text-xs text-white/80">Lucro estimado</p>
             <p className="mt-1 font-heading text-2xl font-bold">
-              {pendingTotalMt.toLocaleString("pt-PT")} MT
+              +{estimatedProfitTotalMt.toLocaleString("pt-PT")} MT
             </p>
+            {investedTotalMt > 0 && (
+              <p className="mt-0.5 text-[11px] text-white/75">
+                Total prev.: {estimatedReturnTotalMt.toLocaleString("pt-PT")} MT
+              </p>
+            )}
           </div>
           <div>
             <p className="text-xs text-white/80">Já recebido</p>
@@ -530,58 +558,9 @@ export default function AccountPage() {
             ) : (
               <div className="mt-3 space-y-3">
                 {items.map((item) => {
-                  const isConfirmed = item.status === "confirmada";
-                  async function handleSendSupport(e: React.FormEvent) {
-    e.preventDefault();
-    const clean = supportText.trim();
-    if (clean.length < 5) {
-      setStatusMessage("Escreve uma mensagem um pouco mais detalhada.");
-      return;
-    }
-
-    if (isFirebaseConfigured() && !user) {
-      setStatusMessage("Inicia sessão primeiro para enviar uma mensagem ao suporte.");
-      return;
-    }
-
-    setSendingSupport(true);
-    setStatusMessage(null);
-    const record: SupportMessageRecord = {
-      id: `sup-${Date.now()}`,
-      user_id: user?.uid || "local",
-      user_name: displayName || user?.email || "Investidor",
-      user_contact: user?.email || payoutPhone || "Sem contacto",
-      type: supportType,
-      message: clean,
-      status: "aberta",
-      created_at_label: new Date().toLocaleDateString("pt-PT"),
-    };
-
-    try {
-      if (user) {
-        const remoteId = await submitSupportMessage({
-          userId: user.uid,
-          userName: record.user_name,
-          userContact: record.user_contact,
-          type: supportType,
-          message: clean,
-        });
-        if (remoteId) record.id = remoteId;
-      } else {
-        const nextLocal = [record, ...supportMessages];
-        localStorage.setItem("avicola_support_messages", JSON.stringify(nextLocal));
-      }
-      setSupportMessages((prev) => [record, ...prev]);
-      setSupportText("");
-      setStatusMessage("Mensagem enviada para o suporte! Vais receber a resposta aqui.");
-    } catch {
-      setStatusMessage("Não foi possível enviar para o servidor agora. Tenta novamente.");
-    } finally {
-      setSendingSupport(false);
-    }
-  }
-
-  return (
+                  const isConfirmed = isConfirmedItem(item);
+                  const itemProfit = calculateEstimatedProfitMt(item.amount_mt);
+                  return (
                     <Link
                       key={item.id}
                       href={`/lotes/${item.lot_id}`}
@@ -593,9 +572,14 @@ export default function AccountPage() {
                             {item.lot_name} · {item.tier_name}
                           </p>
                           <p className="mt-0.5 text-sm text-[#5B665E]">
-                            {item.quotas_count}{" "}
-                            {item.quotas_count === 1 ? "quota" : "quotas"} ·{" "}
-                            {item.amount_mt.toLocaleString("pt-PT")} MT
+                            Investido:{" "}
+                            <strong className="text-[#18221B]">
+                              {item.amount_mt.toLocaleString("pt-PT")} MT
+                            </strong>{" "}
+                            · Lucro est.:{" "}
+                            <strong className="text-[#2F6B3A]">
+                              +{itemProfit.toLocaleString("pt-PT")} MT
+                            </strong>
                           </p>
                         </div>
                         <span

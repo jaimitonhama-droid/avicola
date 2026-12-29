@@ -69,6 +69,12 @@ export interface LotItem {
   };
 }
 
+/** Regra padrão de lucro estimado: quem investe valor V recebe V - 10 MT de lucro (50->40, 100->90, 200->190, ...). */
+export function calculateEstimatedProfitMt(amountMt: number): number {
+  if (!Number.isFinite(amountMt) || amountMt <= 10) return 0;
+  return Math.round(amountMt - 10);
+}
+
 export const DEFAULT_TIERS: LotTier[] = [
   {
     id: "tier-50",
@@ -534,10 +540,10 @@ export const MOCK_LOTS: LotItem[] = [
     ],
     tiers: DEFAULT_TIERS,
     result_summary: {
-      total_revenue_mt: 16500,
+      total_revenue_mt: 22000,
       total_expenses_mt: 12000,
-      management_fee_mt: 900,
-      result_per_quota_mt: 18,
+      management_fee_mt: 2000,
+      result_per_quota_mt: 40,
     },
   },
   {

@@ -8,7 +8,10 @@ import {
   Smartphone,
 } from "lucide-react";
 import type { LotItem, LotTier } from "@/lib/mock-data";
-import { CONTRACT_TEMPLATE_TEXT } from "@/lib/mock-data";
+import {
+  CONTRACT_TEMPLATE_TEXT,
+  calculateEstimatedProfitMt,
+} from "@/lib/mock-data";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/config";
 import { submitParticipationToFirestore } from "@/lib/firebase/firestore-service";
 import { ReceiptModal } from "./ReceiptModal";
@@ -23,18 +26,10 @@ export interface PreviewParticipation {
   method: "mpesa" | "emola";
   sender_phone: string;
   transaction_ref: string;
-  status: "aguardando_confirmacao";
+  status: "aguardando_confirmacao" | "confirmada";
+  gateway_status?: "paid" | "pending" | "simulation";
   created_at: string;
 }
-
-const SHORT_TIER_LABEL: Record<number, string> = {
-  50: "Vacinação",
-  100: "Higiene",
-  200: "Ração Ini.",
-  300: "Ração Cresc.",
-  500: "Ração Final",
-  1000: "Pintos",
-};
 
 export function ParticipationFlow({ lot }: { lot: LotItem }) {
   const [selectedTier, setSelectedTier] = useState<LotTier>(lot.tiers[0]);
@@ -57,6 +52,8 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
 
   const totalAmount = selectedTier.amount_mt * quantity;
   const totalQuotas = selectedTier.quotas_count * quantity;
+  const estimatedProfit = calculateEstimatedProfitMt(totalAmount);
+  const estimatedReturn = totalAmount + estimatedProfit;
   const remainingQuotas = Math.max(0, lot.total_quotas - lot.filled_quotas);
 
   if (lot.status !== "aberto") {
@@ -95,7 +92,9 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
         method,
         sender_phone: phone.trim(),
         transaction_ref: txRef,
-        status: "aguardando_confirmacao",
+        status:
+          gatewayStatus === "paid" ? "confirmada" : "aguardando_confirmacao",
+        gateway_status: gatewayStatus,
         created_at: new Date().toLocaleDateString("pt-PT"),
       };
 
@@ -287,36 +286,41 @@ export function ParticipationFlow({ lot }: { lot: LotItem }) {
           <div className="grid grid-cols-3 gap-2">
             {lot.tiers.map((tier) => {
               const active = tier.id === selectedTier.id;
+              const tierProfit = calculateEstimatedProfitMt(tier.amount_mt);
               return (
                 <button
                   key={tier.id}
                   type="button"
                   onClick={() => setSelectedTier(tier)}
-                  className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
+                  className={`flex min-h-[60px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
                     active
                       ? "border-[#2F6B3A] bg-[#DCF0DF]/60 text-[#2F6B3A]"
                       : "border-[#E8DFCE] bg-[#FBF7EF] text-[#18221B] hover:border-[#2F6B3A]/40"
                   }`}
                 >
                   <span className="font-heading text-sm font-bold">
-                    {tier.amount_mt} MT
+                    {tier.amount_mt.toLocaleString("pt-PT")} MT
                   </span>
-                  <span className="text-[10px] text-[#5B665E]">
-                    {SHORT_TIER_LABEL[tier.amount_mt] ||
-                      `${tier.quotas_count}q`}
+                  <span className="text-[10px] font-semibold text-[#2F6B3A]">
+                    +{tierProfit.toLocaleString("pt-PT")} MT lucro
                   </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3 py-2">
-            <div className="text-xs">
-              <span className="text-[#5B665E]">Total: </span>
-              <strong className="font-heading text-sm text-[#2F6B3A]">
-                {totalAmount.toLocaleString("pt-PT")} MT
-              </strong>
-              <span className="text-[#5B665E]"> ({totalQuotas} quotas)</span>
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3 py-2.5">
+            <div className="text-xs leading-snug">
+              <div>
+                <span className="text-[#5B665E]">Investimento: </span>
+                <strong className="font-heading text-sm text-[#18221B]">
+                  {totalAmount.toLocaleString("pt-PT")} MT
+                </strong>
+              </div>
+              <div className="text-[11px] font-semibold text-[#2F6B3A]">
+                Lucro est.: +{estimatedProfit.toLocaleString("pt-PT")} MT · Total:{" "}
+                {estimatedReturn.toLocaleString("pt-PT")} MT
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
