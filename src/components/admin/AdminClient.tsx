@@ -23,6 +23,7 @@ import {
   fetchAllPayoutsForAdmin,
   fetchAllSupportMessagesForAdmin,
   fetchAllUsersForAdmin,
+  fetchLotsWithFallback,
   fetchPlatformConfig,
   fetchRecentAuditLogs,
   fetchUserProfile,
@@ -190,6 +191,14 @@ export function AdminClient() {
       return;
     }
 
+    void fetchLotsWithFallback(true).then(({ lots: remoteLots, source }) => {
+      setLots(remoteLots);
+      if (source === "local") {
+        void seedLotsToFirestore().catch(() => {
+          // Silencioso se o admin ainda não estiver propagado
+        });
+      }
+    });
     void fetchAllPayoutsForAdmin().then((remote) => {
       setPayouts(remote);
     });

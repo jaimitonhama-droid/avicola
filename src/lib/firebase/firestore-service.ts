@@ -129,7 +129,27 @@ export async function fetchUserPayouts(
   }
 }
 
-export async function fetchLotsWithFallback(): Promise<{
+function mergeLotsWithMock(
+  remoteLots: LotItem[],
+  includeDrafts: boolean
+): LotItem[] {
+  const remoteById = new Map(remoteLots.map((lot) => [lot.id, lot]));
+  const mockIds = new Set(MOCK_LOTS.map((lot) => lot.id));
+
+  const extraRemoteLots = remoteLots.filter((lot) => !mockIds.has(lot.id));
+  const mergedBaseLots = MOCK_LOTS.map(
+    (mockLot) => remoteById.get(mockLot.id) ?? mockLot
+  );
+
+  const combined = [...extraRemoteLots, ...mergedBaseLots];
+  return includeDrafts
+    ? combined
+    : combined.filter((lot) => lot.status !== ("rascunho" as string));
+}
+
+export async function fetchLotsWithFallback(
+  includeDrafts = false
+): Promise<{
   lots: LotItem[];
   source: "firebase" | "local";
 }> {
@@ -137,7 +157,13 @@ export async function fetchLotsWithFallback(): Promise<{
   if (!db) return { lots: MOCK_LOTS, source: "local" };
 
   try {
-    const snap = await getDocs(collection(db, "lots"));
+    const q = includeDrafts
+      ? collection(db, "lots")
+      : query(
+          collection(db, "lots"),
+          where("status", "in", ["aberto", "em_curso", "concluido"])
+        );
+    const snap = await getDocs(q);
     if (snap.empty) {
       return { lots: MOCK_LOTS, source: "local" };
     }
@@ -145,7 +171,7 @@ export async function fetchLotsWithFallback(): Promise<{
       ...(d.data() as LotItem),
       id: d.id,
     }));
-    return { lots: items, source: "firebase" };
+    return { lots: mergeLotsWithMock(items, includeDrafts), source: "firebase" };
   } catch {
     return { lots: MOCK_LOTS, source: "local" };
   }
