@@ -3,6 +3,7 @@ import { Building2, Camera, Wrench } from "lucide-react";
 import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
+import { LivePlatformValue } from "@/components/LivePlatformValue";
 import { RiskBanner } from "@/components/RiskBanner";
 import { VideoGalleryCard } from "@/components/VideoGalleryCard";
 import {
@@ -28,15 +29,17 @@ export default function AviarioPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5B665E]">
             Conhece onde e com que estrutura os lotes são criados antes de
-            participar. Todos os dados abaixo estão preparados como simulação
-            para substituíres pelas especificações e fotos reais da tua granja.
+            participar.
           </p>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-[#E8DFCE] bg-[#FBF7EF] p-4">
               <p className="text-xs text-[#5B665E]">Localização</p>
               <p className="mt-1 font-heading text-base font-bold text-[#18221B]">
-                {INSTITUTIONAL_INFO.location}
+                <LivePlatformValue
+                  field="location"
+                  fallback={INSTITUTIONAL_INFO.location}
+                />
               </p>
             </div>
             <div className="rounded-2xl border border-[#E8DFCE] bg-[#FBF7EF] p-4">

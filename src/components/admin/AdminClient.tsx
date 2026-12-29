@@ -86,10 +86,13 @@ export function AdminClient() {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [platformConfig, setPlatformConfig] = useState<PlatformConfig>({
     app_name: process.env.NEXT_PUBLIC_APP_NAME || "Avícola Campo Verde",
-    mpesa_number: process.env.NEXT_PUBLIC_MPESA_NUMBER || "[84 000 0000]",
-    mpesa_name: process.env.NEXT_PUBLIC_MPESA_NAME || "[Titular M-Pesa]",
-    emola_number: process.env.NEXT_PUBLIC_EMOLA_NUMBER || "[86 000 0000]",
-    emola_name: process.env.NEXT_PUBLIC_EMOLA_NAME || "[Titular e-Mola]",
+    location: "Boane, Província de Maputo",
+    support_phone: "+258 87 206 4982",
+    support_email: "avicola@gmail.com",
+    mpesa_number: process.env.NEXT_PUBLIC_MPESA_NUMBER || "87 206 4982",
+    mpesa_name: process.env.NEXT_PUBLIC_MPESA_NAME || "Avícola Campo Verde",
+    emola_number: process.env.NEXT_PUBLIC_EMOLA_NUMBER || "87 206 4982",
+    emola_name: process.env.NEXT_PUBLIC_EMOLA_NAME || "Avícola Campo Verde",
     default_management_fee_pct: 20,
   });
   const [savingConfig, setSavingConfig] = useState(false);
@@ -109,11 +112,14 @@ export function AdminClient() {
   const [newLotChicks, setNewLotChicks] = useState("500");
   const [newLotCycle, setNewLotCycle] = useState("42");
   const [newLotMgmtPct, setNewLotMgmtPct] = useState("20");
+  const [newLotStartDate, setNewLotStartDate] = useState("A definir");
+  const [lotStartDateDraft, setLotStartDateDraft] = useState("");
 
   // Form: Registar Despesa
   const [expDesc, setExpDesc] = useState("");
   const [expCategory, setExpCategory] = useState("Ração");
   const [expAmount, setExpAmount] = useState("");
+  const [expDate, setExpDate] = useState("");
   const [expFile, setExpFile] = useState<File | null>(null);
   const [uploadingExpense, setUploadingExpense] = useState(false);
 
@@ -322,7 +328,7 @@ export function AdminClient() {
       description: "Novo lote criado pelo administrador.",
       status: "aberto",
       current_phase: "pintos_recebidos",
-      planned_start_label: "Em breve",
+      planned_start_label: newLotStartDate.trim() || "A definir",
       cycle_days: Number(newLotCycle) || 42,
       current_week: 0,
       total_weeks: 6,
@@ -357,7 +363,28 @@ export function AdminClient() {
     setSelectedLotId(nextLot.id);
     setShowNewLotModal(false);
     setNewLotName("");
+    setNewLotStartDate("A definir");
     setFeedbackMsg(`${nextLot.name} criado com sucesso.`);
+  }
+
+  function handleSaveLotStartDate(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = lotStartDateDraft.trim();
+    if (!cleaned) return;
+    const nextLots = lots.map((lot) =>
+      lot.id === activeLot.id
+        ? { ...lot, planned_start_label: cleaned }
+        : lot
+    );
+    const updated = nextLots.find((l) => l.id === activeLot.id);
+    persistLots(
+      nextLots,
+      "Atualizar data do lote",
+      `${activeLot.name}: início definido para ${cleaned}`,
+      updated
+    );
+    setLotStartDateDraft("");
+    setFeedbackMsg(`Data do ${activeLot.name} atualizada para "${cleaned}".`);
   }
 
   async function handleAddExpense(e: React.FormEvent) {
@@ -376,7 +403,8 @@ export function AdminClient() {
         if (lot.id !== activeLot.id) return lot;
         const newExpense = {
           id: `exp-${Date.now()}`,
-          expense_date: new Date().toLocaleDateString("pt-PT"),
+          expense_date:
+            expDate.trim() || new Date().toLocaleDateString("pt-PT"),
           description: expDesc.trim(),
           category: expCategory,
           amount_mt: amount,
@@ -402,6 +430,7 @@ export function AdminClient() {
       setShowExpenseModal(false);
       setExpDesc("");
       setExpAmount("");
+      setExpDate("");
       setExpFile(null);
       setFeedbackMsg(
         receiptUrl
@@ -1072,6 +1101,34 @@ export function AdminClient() {
               </div>
             </section>
 
+            {/* Editor rápido de data de início do lote */}
+            <form
+              onSubmit={handleSaveLotStartDate}
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DFCE] bg-white p-4"
+            >
+              <div className="text-xs">
+                <span className="text-[#5B665E]">Data prevista de início atual: </span>
+                <strong className="text-[#18221B]">
+                  {activeLot.planned_start_label}
+                </strong>
+              </div>
+              <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-initial">
+                <input
+                  type="text"
+                  placeholder="Nova data (ex.: 15/01/2027)"
+                  value={lotStartDateDraft}
+                  onChange={(e) => setLotStartDateDraft(e.target.value)}
+                  className="min-h-[40px] w-full rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3 text-xs sm:w-52"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[40px] rounded-xl bg-[#2F6B3A] px-4 text-xs font-semibold text-white"
+                >
+                  Guardar data
+                </button>
+              </div>
+            </form>
+
             {/* Tabela de despesas + Fechar lote */}
             <section className="mt-6 grid gap-6 lg:grid-cols-3">
               <div className="rounded-2xl border border-[#E8DFCE] bg-white p-4 lg:col-span-2">
@@ -1675,6 +1732,57 @@ export function AdminClient() {
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3"
                   />
                 </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#18221B]">
+                    Onde fica o Aviário (Localização visível no site)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: Boane, Bairro Chinonanquila, Maputo"
+                    value={platformConfig.location}
+                    onChange={(e) =>
+                      setPlatformConfig({
+                        ...platformConfig,
+                        location: e.target.value,
+                      })
+                    }
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221B]">
+                      Telefone / WhatsApp de Suporte
+                    </label>
+                    <input
+                      type="text"
+                      value={platformConfig.support_phone}
+                      onChange={(e) =>
+                        setPlatformConfig({
+                          ...platformConfig,
+                          support_phone: e.target.value,
+                        })
+                      }
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#18221B]">
+                      Gmail / E-mail de Contacto
+                    </label>
+                    <input
+                      type="email"
+                      value={platformConfig.support_email}
+                      onChange={(e) =>
+                        setPlatformConfig({
+                          ...platformConfig,
+                          support_email: e.target.value,
+                        })
+                      }
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-[#FBF7EF] px-3"
+                    />
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-[#18221B]">
@@ -1834,6 +1942,13 @@ export function AdminClient() {
                   className="min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-white px-3"
                 />
               </div>
+              <input
+                type="text"
+                placeholder="Data de início (ex.: 15/01/2027)"
+                value={newLotStartDate}
+                onChange={(e) => setNewLotStartDate(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-white px-3"
+              />
             </div>
             <div className="mt-4 flex gap-2">
               <button
@@ -1891,6 +2006,13 @@ export function AdminClient() {
                 placeholder="Valor em MT"
                 value={expAmount}
                 onChange={(e) => setExpAmount(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-white px-3"
+              />
+              <input
+                type="text"
+                placeholder="Data da despesa (ex.: 10/01/2027, opcional)"
+                value={expDate}
+                onChange={(e) => setExpDate(e.target.value)}
                 className="min-h-[44px] w-full rounded-xl border border-[#E8DFCE] bg-white px-3"
               />
               <div>

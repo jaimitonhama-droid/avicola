@@ -3,6 +3,7 @@ import { ShieldCheck, Users } from "lucide-react";
 import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
+import { LivePlatformValue } from "@/components/LivePlatformValue";
 import { RiskBanner } from "@/components/RiskBanner";
 import { INSTITUTIONAL_INFO, TEAM_MEMBERS } from "@/lib/institutional-data";
 
@@ -16,7 +17,11 @@ export default function AboutPage() {
       <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         <section className="rounded-3xl border border-[#E8DFCE] bg-white p-6 sm:p-8">
           <span className="inline-block rounded-full bg-[#DCF0DF] px-3 py-1 text-xs font-semibold text-[#2F6B3A]">
-            Sobre Nós · {INSTITUTIONAL_INFO.location}
+            Sobre Nós ·{" "}
+            <LivePlatformValue
+              field="location"
+              fallback={INSTITUTIONAL_INFO.location}
+            />
           </span>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#18221B]">
             Quem é a {appName} e o que fazemos
@@ -73,8 +78,7 @@ export default function AboutPage() {
             </h2>
           </div>
           <p className="mt-1 text-sm text-[#5B665E]">
-            Pessoas reais responsáveis pelo maneio diário, sanidade e prestação
-            de contas (dados de simulação editáveis).
+            Responsáveis pelo maneio diário, sanidade e prestação de contas.
           </p>
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">

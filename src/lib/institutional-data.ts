@@ -1,7 +1,7 @@
 export const INSTITUTIONAL_INFO = {
-  location: "Boane, Província de Maputo (Simulação)",
-  supportPhone: "+258 84 000 0000 [Simulação]",
-  supportEmail: "contacto@avicola-exemplo.co.mz",
+  location: "Boane, Província de Maputo",
+  supportPhone: "+258 87 206 4982",
+  supportEmail: "avicola@gmail.com",
   capacityBirds: "1.500 aves por ciclo (2 pavilhões)",
   cycleDuration: "42 dias (6 semanas)",
   foundedYear: "2025",
@@ -20,21 +20,21 @@ export interface TeamMember {
 export const TEAM_MEMBERS: TeamMember[] = [
   {
     id: "team-1",
-    name: "Carlos Mondlane [Simulação]",
+    name: "Carlos Mondlane",
     role: "Gestor da Granja & Operações",
     experience: "6 anos em avicultura de corte",
     bio: "Coordena a receção dos pintos, controlo diário de temperatura, compra de ração e negociação de venda no mercado local de Maputo.",
   },
   {
     id: "team-2",
-    name: "Lúcia Cossa [Simulação]",
+    name: "Lúcia Cossa",
     role: "Técnica de Maneio & Sanidade",
     experience: "Técnica Agropecuária",
     bio: "Responsável pelo calendário de vacinação, biossegurança dos pavilhões, registo semanal de mortalidade e conversão alimentar.",
   },
   {
     id: "team-3",
-    name: "Armando Sitoe [Simulação]",
+    name: "Armando Sitoe",
     role: "Transparência & Finanças",
     experience: "Contabilidade e Controlo",
     bio: "Valida comprovativos de despesas, reconcilia transferências M-Pesa/e-Mola e publica os relatórios finais de cada lote.",

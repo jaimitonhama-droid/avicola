@@ -5,6 +5,7 @@ import Link from "next/link";
 import { INSTITUTIONAL_INFO } from "@/lib/institutional-data";
 import type { LotItem } from "@/lib/mock-data";
 import { fetchLotsWithFallback } from "@/lib/firebase/firestore-service";
+import { LivePlatformValue } from "./LivePlatformValue";
 import { LotsExplorer } from "./LotsExplorer";
 
 interface LiveLotsSectionProps {
@@ -89,7 +90,10 @@ export function LiveLotsSection({
         <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <span className="inline-block rounded-full bg-[#DCF0DF] px-3 py-1 text-xs font-semibold text-[#2F6B3A]">
-              {INSTITUTIONAL_INFO.location}
+              <LivePlatformValue
+                field="location"
+                fallback={INSTITUTIONAL_INFO.location}
+              />
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#18221B] sm:text-4xl">
               Ajuda a financiar um lote de frangos e recebe a tua parte quando

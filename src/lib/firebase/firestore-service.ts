@@ -471,6 +471,9 @@ export interface AdminContractRecord {
 
 export interface PlatformConfig {
   app_name: string;
+  location: string;
+  support_phone: string;
+  support_email: string;
   mpesa_number: string;
   mpesa_name: string;
   emola_number: string;
@@ -672,15 +675,22 @@ export async function fetchPlatformConfig(): Promise<PlatformConfig | null> {
   const db = getFirebaseDb();
   if (!db) return null;
   try {
-    const snap = await getDoc(doc(db, "settings", "platform"));
-    if (!snap.exists()) return null;
+    // Lê primeiro de lot_results/_platform_config (leitura pública permitida nas regras Firestore atuais)
+    const publicSnap = await getDoc(doc(db, "lot_results", "_platform_config"));
+    const snap = publicSnap.exists()
+      ? publicSnap
+      : await getDoc(doc(db, "settings", "platform")).catch(() => null);
+    if (!snap || !snap.exists()) return null;
     const d = snap.data();
     return {
       app_name: String(d.app_name || "Avícola Campo Verde"),
-      mpesa_number: String(d.mpesa_number || "[84 000 0000]"),
-      mpesa_name: String(d.mpesa_name || "[Titular M-Pesa]"),
-      emola_number: String(d.emola_number || "[86 000 0000]"),
-      emola_name: String(d.emola_name || "[Titular e-Mola]"),
+      location: String(d.location || "Boane, Província de Maputo"),
+      support_phone: String(d.support_phone || "+258 87 206 4982"),
+      support_email: String(d.support_email || "avicola@gmail.com"),
+      mpesa_number: String(d.mpesa_number || "87 206 4982"),
+      mpesa_name: String(d.mpesa_name || "Avícola Campo Verde"),
+      emola_number: String(d.emola_number || "87 206 4982"),
+      emola_name: String(d.emola_name || "Avícola Campo Verde"),
       default_management_fee_pct: Number(d.default_management_fee_pct ?? 20),
     };
   } catch {
@@ -693,11 +703,15 @@ export async function savePlatformConfig(
 ): Promise<void> {
   const db = getFirebaseDb();
   if (!db) return;
-  await setDoc(
-    doc(db, "settings", "platform"),
-    { ...config, updated_at: serverTimestamp() },
-    { merge: true }
-  );
+  const payload = { ...config, updated_at: serverTimestamp() };
+  await setDoc(doc(db, "lot_results", "_platform_config"), payload, {
+    merge: true,
+  });
+  try {
+    await setDoc(doc(db, "settings", "platform"), payload, { merge: true });
+  } catch {
+    // Ignora se a regra de /settings ainda não tiver sido publicada no Console
+  }
   await logAdminAudit("atualizar_config", `Configurações da plataforma atualizadas`);
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { INSTITUTIONAL_INFO } from "@/lib/institutional-data";
 import { BrandLogo } from "./BrandLogo";
+import { LivePlatformValue } from "./LivePlatformValue";
 
 export function AppFooter() {
   return (
@@ -15,8 +16,21 @@ export function AppFooter() {
               comprovativo e resultado final independentes.
             </p>
             <p className="mt-3 text-xs text-[#5B665E]">
-              Localização: {INSTITUTIONAL_INFO.location} · Suporte:{" "}
-              {INSTITUTIONAL_INFO.supportPhone}
+              Localização:{" "}
+              <LivePlatformValue
+                field="location"
+                fallback={INSTITUTIONAL_INFO.location}
+              />{" "}
+              · Suporte:{" "}
+              <LivePlatformValue
+                field="support_phone"
+                fallback={INSTITUTIONAL_INFO.supportPhone}
+              />{" "}
+              · E-mail:{" "}
+              <LivePlatformValue
+                field="support_email"
+                fallback={INSTITUTIONAL_INFO.supportEmail}
+              />
             </p>
           </div>
 
